@@ -18,3 +18,4 @@ coverage/
 staticfiles/
 db.sqlite3
 backend/benchmarks/results-sqlite.json
+dump.rdb
