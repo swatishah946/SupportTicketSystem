@@ -1,0 +1,44 @@
+# Render Blueprint: Dashboard > New > Blueprint > pick this repo.
+# Free plan: one web service (nginx + Uvicorn + Celery in one container) and a free
+# Key Value (Redis). Postgres comes from Neon's free plan, because Render's free
+# Postgres is deleted after 30 days. See deploy/render/README.md.
+services:
+  - type: web
+    name: nexusdesk
+    runtime: docker
+    plan: free
+    region: singapore          # closest Render region to India; pick the same region in Neon
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DATABASE_URL
+        sync: false            # paste the Neon connection string when asked
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: nexusdesk-redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: HTTPS
+        value: "True"
+      - key: SECURE_HSTS_PRELOAD
+        value: "False"
+      - key: SEED_DEMO
+        value: "True"
+      - key: DEMO_PASSWORD
+        sync: false            # password for the shared demo accounts
+      - key: GOOGLE_CLIENT_ID
+        value: 306876022491-145h5rsuk4aqigfon6lkak04ithc7dic.apps.googleusercontent.com
+      - key: GEMINI_API_KEY
+        sync: false            # optional: leave empty to use the rule-based fallback
+
+  - type: keyvalue
+    name: nexusdesk-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction   # Celery's queue must not be evicted
+    ipAllowList: []               # internal connections only
